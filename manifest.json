@@ -1,0 +1,13 @@
+{
+  "name": "Matcha Journal",
+  "short_name": "Matcha",
+  "description": "Renee & Andre's matcha tasting log",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#fbf7ee",
+  "theme_color": "#a7cbb0",
+  "icons": [
+    { "src": "icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

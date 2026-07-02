@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Matcha Journal 🍵</title>
+<meta name="theme-color" content="#a7cbb0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Matcha">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍵</text></svg>">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
+<style>
+  :root {
+    color-scheme: light;
+    --green-900:#1e3a2b; --green-700:#2e5d40; --green-600:#3d7a54; --green-500:#4f9668;
+    --green-100:#e4f0e7; --green-50:#f2f8f3;
+    --pink:#c2557c; --pink-100:#f9e6ee;
+    --ink:#22302a; --muted:#68776e; --line:#d8e4db; --card:#ffffff; --bg:#f6faf7;
+    --amber:#b7791f; --red:#b04a3f;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+  .wrap { max-width:960px; margin:0 auto; padding:20px 18px 60px; }
+  h1 { font-size:22px; margin:0; color:var(--green-900); letter-spacing:-.02em; }
+  .sub { color:var(--muted); font-size:13px; margin-top:2px; }
+  h2 { font-size:15px; color:var(--green-900); margin:26px 0 10px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+
+  /* Mode switch */
+  .mode-switch { display:flex; gap:8px; margin-top:16px; }
+  .mode-btn { flex:1; padding:12px; border:1px solid var(--line); border-radius:12px; background:#fff; font:inherit; font-weight:700; font-size:14px; cursor:pointer; color:var(--muted); }
+  .mode-btn.active { background:var(--green-700); border-color:var(--green-700); color:#fff; }
+
+  /* Recommendations */
+  .recs { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; }
+  .rec { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .rec .tag { font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--green-600); font-weight:600; }
+  .rec .name { font-weight:600; margin:4px 0 2px; font-size:14px; }
+  .rec .why { color:var(--muted); font-size:12px; }
+  .empty { color:var(--muted); font-size:13px; padding:14px; text-align:center; }
+
+  /* Form */
+  form .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px; }
+  form .row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:10px; }
+  label { display:block; font-size:12px; font-weight:600; color:var(--green-900); margin-bottom:3px; }
+  input[type=text], input[type=number], select, textarea {
+    width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; color:var(--ink);
+  }
+  input:focus, select:focus, textarea:focus { outline:2px solid var(--green-500); outline-offset:-1px; }
+  .cpg { background:var(--green-50); border:1px dashed var(--green-500); border-radius:8px; padding:8px 10px; font-weight:600; color:var(--green-700); }
+  .cpg small { display:block; font-weight:400; color:var(--muted); }
+  .seg { display:flex; gap:0; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .seg button { flex:1; padding:8px; border:none; background:#fff; font:inherit; cursor:pointer; color:var(--muted); font-weight:600; }
+  .seg button.on { background:var(--green-700); color:#fff; }
+  .seg button:disabled { opacity:.4; cursor:not-allowed; }
+  .hint-iced { font-size:11px; color:var(--muted); margin-top:3px; }
+
+  /* Rater tabs */
+  .tabs { display:flex; gap:6px; margin:14px 0 10px; }
+  .tab { flex:1; padding:8px; border:1px solid var(--line); border-radius:8px; background:#fff; font:inherit; font-weight:600; cursor:pointer; color:var(--muted); }
+  .tab.active { background:var(--green-700); border-color:var(--green-700); color:#fff; }
+  .tab .dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--line); margin-left:6px; }
+  .tab.rated .dot { background:#7fc79a; }
+  .tab.active.rated .dot { background:#bdeccd; }
+  .rated-toggle { display:flex; align-items:center; gap:8px; font-size:13px; margin-bottom:10px; }
+  .rated-toggle input { width:auto; }
+
+  .slider-row { display:grid; grid-template-columns:150px 1fr 34px; gap:10px; align-items:center; margin-bottom:8px; }
+  .slider-row .lab { font-size:12.5px; font-weight:600; color:var(--green-900); }
+  .slider-row .lab small { display:block; font-weight:400; color:var(--muted); font-size:11px; }
+  .slider-row .val { text-align:center; font-weight:700; color:var(--green-700); background:var(--green-100); border-radius:6px; padding:3px 0; font-size:13px; }
+  input[type=range] { width:100%; accent-color:var(--green-600); }
+  .disabled-block { opacity:.45; pointer-events:none; }
+
+  /* Chips */
+  .gname { font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin:8px 0 5px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { border:1px solid var(--line); background:#fff; border-radius:999px; padding:4px 11px; font-size:12.5px; cursor:pointer; color:var(--ink); user-select:none; }
+  .chip.on { background:var(--green-700); border-color:var(--green-700); color:#fff; }
+  .chip.warn.on { background:var(--amber); border-color:var(--amber); }
+  .chip-mini { display:inline-block; background:var(--green-100); color:var(--green-700); border-radius:999px; padding:2px 8px; font-size:11px; margin:2px 3px 0 0; }
+
+  .btn { padding:9px 16px; border-radius:8px; border:1px solid var(--green-700); background:var(--green-700); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+  .btn:hover { background:var(--green-600); }
+  .btn.ghost { background:#fff; color:var(--green-700); }
+  .btn.small { padding:4px 10px; font-size:12px; }
+  .btn.danger { border-color:var(--red); color:var(--red); background:#fff; }
+  .form-actions { display:flex; gap:8px; margin-top:14px; }
+
+  /* Entries */
+  .entry { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:10px; }
+  .entry-top { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap; }
+  .entry-title { font-weight:700; font-size:15px; }
+  .entry-title .grade { font-weight:500; color:var(--muted); font-size:12px; margin-left:6px; }
+  .drink-badge { display:inline-block; font-size:11px; font-weight:600; border-radius:999px; padding:2px 9px; margin-left:6px; vertical-align:middle; background:var(--green-100); color:var(--green-700); }
+  .drink-badge.straw { background:var(--pink-100); color:var(--pink); }
+  .scores { display:flex; gap:8px; align-items:center; }
+  .score-pill { border-radius:8px; padding:4px 10px; font-size:12px; font-weight:700; background:var(--green-100); color:var(--green-700); }
+  .score-pill.big { font-size:15px; background:var(--green-700); color:#fff; }
+  .score-pill.na { background:#eee; color:#999; font-weight:500; }
+  .meta { color:var(--muted); font-size:12.5px; margin-top:4px; }
+  .meta b { color:var(--green-700); }
+  .breakdown { display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:4px 12px; margin-top:8px; font-size:12px; color:var(--muted); }
+  .notes-free { margin-top:8px; font-size:13px; background:var(--green-50); border-radius:8px; padding:8px 10px; }
+  .entry-actions { margin-top:10px; display:flex; gap:6px; }
+
+  .chart-box { height:280px; position:relative; }
+  .toolbar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+  .toolbar select { width:auto; }
+  .footer { margin-top:24px; color:var(--muted); font-size:12px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  @media (max-width:560px){ form .row, form .row3 { grid-template-columns:1fr; } .slider-row{grid-template-columns:110px 1fr 30px;} }
+
+  /* ---------- cute theme overrides ---------- */
+  :root {
+    --bg:#fbf7ee; --card:#fffdf8; --line:#e8e2cf;
+    --green-900:#3c5a44; --green-700:#5b8a68; --green-600:#71a37e; --green-500:#8dbb99;
+    --green-100:#e7f2e6; --green-50:#f3f9f1;
+    --pink:#d98aa8; --pink-100:#fbeaf1; --amber:#c98f3d;
+  }
+  body { font-family: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "Comic Sans MS", -apple-system, sans-serif; }
+  .card, .rec, .entry { border-radius:20px; box-shadow:0 3px 10px rgba(120,140,110,.08); border-color:var(--line); }
+  .btn, .mode-btn, .tab { border-radius:999px; }
+  .mode-btn { padding:12px 10px; box-shadow:0 2px 6px rgba(120,140,110,.10); }
+  .mode-btn.active { background:linear-gradient(135deg,#79a988,#5b8a68); border-color:#5b8a68; }
+  input[type=text], input[type=number], select, textarea { border-radius:12px; background:#fffdf8; }
+  .cpg { border-radius:12px; }
+  .score-pill { border-radius:999px; }
+  .score-pill.big { background:linear-gradient(135deg,#79a988,#567f63); }
+  .chip { background:#fffdf8; }
+  .chip.on { background:linear-gradient(135deg,#79a988,#5b8a68); border-color:#5b8a68; }
+  h2 { font-size:16px; }
+  h2::before { content:'🌿 '; }
+  .rec .tag { color:var(--green-700); }
+
+  /* hero */
+  .hero { text-align:center; padding:18px 10px 6px; }
+  .hero h1 { font-size:26px; }
+  .hero .sub { margin-top:4px; }
+  .hero-pets { font-size:38px; letter-spacing:6px; line-height:1.1; }
+  .hero-pets span { display:inline-block; animation:bob 2.6s ease-in-out infinite; }
+  .hero-pets span:nth-child(2) { animation-delay:.4s; }
+  .hero-pets span:nth-child(3) { animation-delay:.8s; }
+  @keyframes bob { 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(-6px);} }
+  @media (prefers-reduced-motion: reduce){ .hero-pets span{ animation:none; } }
+  .empty { font-size:14px; }
+  body { background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Ctext x='18' y='48' font-size='26' opacity='0.20'%3E%F0%9F%8C%B8%3C/text%3E%3Ctext x='150' y='105' font-size='20' opacity='0.16'%3E%F0%9F%8C%BC%3C/text%3E%3Ctext x='64' y='185' font-size='22' opacity='0.18'%3E%F0%9F%8C%B7%3C/text%3E%3Ctext x='185' y='222' font-size='16' opacity='0.14'%3E%F0%9F%8C%BC%3C/text%3E%3C/svg%3E") repeat,
+    radial-gradient(circle at 85% 15%, rgba(197,226,203,.30), transparent 45%),
+    radial-gradient(circle at 15% 90%, rgba(228,220,190,.25), transparent 50%),
+    linear-gradient(180deg, #fdfaf1 0%, #faf6ea 60%, #fbf7ee 100%);
+    background-attachment: fixed; }
+  .wrap { position:relative; }
+  .card, .rec, .entry { border:1.5px solid #e9e2cf; box-shadow:0 4px 14px rgba(150,160,130,.10); }
+  .hero h1 { color:#5b7a64; text-shadow:0 1px 0 #fff; }
+  .hero .sub { color:#8f9b8a; }
+  .rec { background:linear-gradient(180deg,#fffdf8,#f4faf2); }
+  .rec .name::after { content:' ♡'; color:var(--pink); font-size:11px; }
+  .tab.active { background:linear-gradient(135deg,#79a988,#5b8a68); border-color:#5b8a68; }
+  .btn { box-shadow:0 2px 5px rgba(120,140,110,.15); }
+  .btn:not(.ghost):not(.danger) { background:linear-gradient(135deg,#79a988,#567f63); border-color:#5b8a68; }
+  .drink-badge.straw { background:var(--pink-100); color:var(--pink); }
+  .chip.warn.on { background:linear-gradient(135deg,#d8a558,#c98f3d); border-color:#c98f3d; }
+  .notes-free { border-radius:14px; }
+  .notes-free::before { content:'📝 '; }
+  .footer { justify-content:center; }
+  .entry-title { color:var(--green-900); }
+  .slider-row .val { border-radius:999px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="hero-pets"><span title="Renee">🐰</span><span>🍵</span><span title="Andre">🦭</span></div>
+    <h1>Matcha Journal</h1>
+    <div class="sub" id="subCount">Renee &amp; Andre's tasting log</div>
+  </header>
+
+  <div class="mode-switch">
+    <button class="mode-btn active" id="mode-can">🍵 Home</button>
+    <button class="mode-btn" id="mode-cafe">🧋 Cafes</button>
+  </div>
+
+  <h2>Recommendations</h2>
+  <div class="recs" id="recs"></div>
+
+  <h2 id="formTitle">Add a matcha</h2>
+  <div class="card">
+    <form id="form">
+      <!-- CAN fields -->
+      <div id="canFields">
+        <div class="row">
+          <div><label>Brand *</label><input type="text" id="brand" placeholder="e.g. Ippodo"></div>
+          <div><label>Name / type *</label><input type="text" id="name" placeholder="e.g. Ummon-no-mukashi"></div>
+        </div>
+        <div class="row">
+          <div><label>Origin (optional)</label><input type="text" id="origin" placeholder="e.g. Uji, Kyoto"></div>
+          <div></div>
+        </div>
+        <div class="row3">
+          <div><label>Price of can ($) *</label><input type="number" id="price" min="0" step="0.01" placeholder="32.00"></div>
+          <div><label>Grams in can *</label><input type="number" id="grams" min="0.1" step="0.1" placeholder="20"></div>
+          <div><label>Cost per gram</label><div class="cpg" id="cpg">—<small>auto-calculated</small></div></div>
+        </div>
+      </div>
+
+      <!-- CAFE fields -->
+      <div id="cafeFields" style="display:none">
+        <div class="row">
+          <div><label>Cafe *</label><input type="text" id="cafe" placeholder="e.g. Stonemill Matcha"></div>
+          <div><label>Location (optional)</label><input type="text" id="cafeLoc" placeholder="e.g. Palo Alto"></div>
+        </div>
+        <div class="row3">
+          <div><label>Drink *</label>
+            <select id="drink">
+              <option value="matcha-latte">Matcha latte</option>
+              <option value="strawberry-matcha-latte">Strawberry matcha latte</option>
+            </select>
+          </div>
+          <div><label>Hot / iced</label>
+            <div class="seg" id="tempSeg">
+              <button type="button" data-temp="hot">Hot</button>
+              <button type="button" data-temp="iced" class="on">Iced</button>
+            </div>
+            <div class="hint-iced" id="tempHint" style="display:none">Strawberry matcha latte is iced only</div>
+          </div>
+          <div><label>Price of drink ($) *</label><input type="number" id="drinkPrice" min="0" step="0.01" placeholder="7.50"></div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button type="button" class="tab active" id="tab-renee">🐰 Renee<span class="dot"></span></button>
+        <button type="button" class="tab" id="tab-andre">🦭 Andre<span class="dot"></span></button>
+      </div>
+      <div id="panel-renee"></div>
+      <div id="panel-andre" style="display:none"></div>
+
+      <div class="gname">Tasting notes — tick what you taste</div>
+      <div class="gname" style="margin-top:2px">Flavor</div>
+      <div class="chips">
+        <span class="chip">umami</span><span class="chip">sweet</span><span class="chip">grassy</span><span class="chip">vegetal</span>
+        <span class="chip">marine / seaweed</span><span class="chip">brothy</span><span class="chip">spinach</span><span class="chip">edamame</span>
+        <span class="chip">nutty</span><span class="chip">chestnut</span><span class="chip">cocoa</span><span class="chip">floral</span>
+        <span class="chip">fruity</span><span class="chip">buttery</span><span class="chip">earthy</span>
+        <span class="chip warn">bitter</span><span class="chip warn">astringent</span><span class="chip warn">hay / musty</span>
+      </div>
+      <div class="gname">Texture</div>
+      <div class="chips">
+        <span class="chip">creamy</span><span class="chip">smooth</span><span class="chip">silky</span><span class="chip">rich body</span>
+        <span class="chip">good froth</span><span class="chip warn">thin</span><span class="chip warn">chalky</span><span class="chip warn">gritty</span>
+      </div>
+      <div id="cafeChips" style="display:none">
+        <div class="gname">Drink</div>
+        <div class="chips">
+          <span class="chip">strong matcha</span><span class="chip">well balanced</span><span class="chip">good milk ratio</span><span class="chip">fresh strawberry</span>
+          <span class="chip warn">too sweet</span><span class="chip warn">watery</span><span class="chip warn">too milky</span><span class="chip warn">syrupy / artificial</span>
+        </div>
+      </div>
+
+      <div style="margin-top:10px"><label>Free notes (optional)</label><textarea id="freeNotes" rows="2" placeholder="Anything else — prep, water temp, vibe of the cafe…"></textarea></div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn" id="saveBtn">Save</button>
+        <button type="button" class="btn ghost" id="saveLaterBtn" title="Saves the details now with no scores — rate it whenever you try it">Save details only, rate later</button>
+        <button type="button" class="btn ghost" id="cancelEdit" style="display:none">Cancel edit</button>
+      </div>
+    </form>
+  </div>
+
+  <h2 id="chartTitle">Value map <span style="font-weight:400;color:var(--muted);font-size:12px">— top-left = cheap &amp; loved</span></h2>
+  <div class="card chart-box" id="chartCard"><canvas id="chart"></canvas></div>
+
+  <div class="toolbar" style="margin:26px 0 10px">
+    <h2 style="margin:0" id="listTitle">Your matchas (<span id="count">0</span>)</h2>
+    <select id="sortBy">
+      <option value="score">Sort: combined score</option>
+      <option value="value">Sort: best value</option>
+      <option value="cost">Sort: cheapest</option>
+      <option value="renee">Sort: Renee's score</option>
+      <option value="andre">Sort: Andre's score</option>
+      <option value="date">Sort: newest</option>
+    </select>
+  </div>
+  <div id="list"></div>
+
+  <div class="footer">
+    <button class="btn ghost small" id="exportBtn">Export JSON</button>
+    <button class="btn ghost small" id="importBtn">Import</button>
+    <input type="file" id="importFile" accept=".json" style="display:none">
+    <span>Data is saved locally on this device.</span>
+  </div>
+</div>
+
+<script>
+const ASPECTS = {
+  can: [
+    { key:'color',  label:'Color',             hint:'vibrant emerald = 10, dull olive = 1' },
+    { key:'aroma',  label:'Fragrance',         hint:'fresh, sweet, grassy vs flat or musty' },
+    { key:'umami',  label:'Umami & sweetness', hint:'savory depth, natural sweetness' },
+    { key:'smooth', label:'Smoothness',        hint:'10 = no harsh bitterness/astringency' },
+    { key:'texture',label:'Texture & froth',   hint:'fine powder, creamy micro-foam' },
+    { key:'finish', label:'Aftertaste',        hint:'clean, lingering pleasant finish' },
+  ],
+  cafe: [
+    { key:'color',  label:'Color',             hint:'vibrant green vs dull or grey' },
+    { key:'aroma',  label:'Fragrance',         hint:'fresh matcha aroma comes through' },
+    { key:'matcha', label:'Matcha intensity',  hint:'real matcha depth, not watery' },
+    { key:'sweet',  label:'Sweetness balance', hint:'10 = just right, not cloying' },
+    { key:'texture',label:'Texture & milk',    hint:'creaminess, ice/milk ratio' },
+    { key:'finish', label:'Aftertaste',        hint:'clean, makes you want another sip' },
+  ],
+};
+const RATERS = ['renee','andre'];
+const RNAME = { renee:'Renee', andre:'Andre' };
+const REMOJI = { renee:'🐰', andre:'🦭' };
+const DRINKS = { 'matcha-latte':'Matcha latte', 'strawberry-matcha-latte':'Strawberry matcha latte' };
+const KEY = 'matchaJournal.v3';
+
+let entries = [];
+try { entries = JSON.parse(localStorage.getItem(KEY)) || []; } catch(e) { entries = []; }
+
+// Pre-added from Kettl order #23051185526 (Jun 20, 2026) — unrated, rate when you try them.
+// Seeded once: deleting one won't bring it back on reload.
+const SEEDS = [
+  { id:'kettl-saemidori',  name:'Satsuma Organic Saemidori Matcha',  price:40, grams:20, note:'Comped in order (retail $40 used for cost/g).' },
+  { id:'kettl-seisho',     name:'Seisho Matcha',                     price:32, grams:20, note:'' },
+  { id:'kettl-seion',      name:'Seion Matcha',                      price:55, grams:40, note:'Comped in order (retail $55 used for cost/g).' },
+  { id:'kettl-suiteki',    name:'Suiteki Matcha',                    price:45, grams:40, note:'' },
+  { id:'kettl-tsuyuhikari',name:'Satsuma Organic Tsuyuhikari Matcha',price:38, grams:20, note:'Comped in order (retail $38 used for cost/g).' },
+].map(s => ({
+  id:s.id, kind:'can', brand:'Kettl', name:s.name, origin:'', price:s.price, grams:s.grams,
+  chips:[], freeNotes:('From Kettl order #23051185526, Jun 20 2026. ' + s.note).trim(),
+  ratings:{ renee:null, andre:null }, date:'2026-06-20T12:00:00.000Z',
+}));
+try {
+  const seeded = JSON.parse(localStorage.getItem(KEY + '.seeded')) || [];
+  let changed = false;
+  for (const s of SEEDS) {
+    if (!seeded.includes(s.id)) {
+      if (!entries.find(e => e.id === s.id)) entries.push(s);
+      seeded.push(s.id); changed = true;
+    }
+  }
+  if (changed) {
+    localStorage.setItem(KEY + '.seeded', JSON.stringify(seeded));
+    localStorage.setItem(KEY, JSON.stringify(entries));
+  }
+} catch(e) {}
+let mode = 'can';        // current view/form mode
+let editingId = null;
+let activeTab = 'renee';
+let temp = 'iced';
+let chart = null;
+const $ = id => document.getElementById(id);
+
+// ---------- rater panels (rebuilt per mode) ----------
+function buildPanels() {
+  for (const r of RATERS) {
+    const p = $('panel-'+r);
+    const wasChecked = $('rated-'+r) ? $('rated-'+r).checked : true;
+    let html = `<div class="rated-toggle"><input type="checkbox" id="rated-${r}" ${wasChecked?'checked':''}> <span><b>${REMOJI[r]} ${RNAME[r]}</b> rated this</span></div><div id="sliders-${r}" class="${wasChecked?'':'disabled-block'}">`;
+    for (const a of ASPECTS[mode]) {
+      html += `<div class="slider-row">
+        <div class="lab">${a.label}<small>${a.hint}</small></div>
+        <input type="range" min="1" max="10" step="1" value="5" id="sl-${r}-${a.key}">
+        <div class="val" id="v-${r}-${a.key}">5</div></div>`;
+    }
+    p.innerHTML = html + '</div>';
+    for (const a of ASPECTS[mode]) {
+      const s = $(`sl-${r}-${a.key}`);
+      s.addEventListener('input', () => { $(`v-${r}-${a.key}`).textContent = s.value; });
+    }
+    $('rated-'+r).addEventListener('change', e => {
+      $('sliders-'+r).classList.toggle('disabled-block', !e.target.checked);
+      updateTabDots();
+    });
+  }
+  updateTabDots();
+}
+function updateTabDots() {
+  for (const r of RATERS) $('tab-'+r).classList.toggle('rated', $('rated-'+r)?.checked);
+}
+for (const r of RATERS) {
+  $('tab-'+r).addEventListener('click', () => {
+    activeTab = r;
+    for (const x of RATERS) {
+      $('tab-'+x).classList.toggle('active', x===r);
+      $('panel-'+x).style.display = x===r ? '' : 'none';
+    }
+  });
+}
+
+// ---------- mode switch ----------
+function setMode(m, keepForm) {
+  mode = m;
+  $('mode-can').classList.toggle('active', m==='can');
+  $('mode-cafe').classList.toggle('active', m==='cafe');
+  $('canFields').style.display = m==='can' ? '' : 'none';
+  $('cafeFields').style.display = m==='cafe' ? '' : 'none';
+  $('cafeChips').style.display = m==='cafe' ? '' : 'none';
+  $('formTitle').textContent = m==='can' ? 'Add a matcha' : 'Add a cafe drink';
+  $('listTitle').innerHTML = (m==='can' ? 'Your matchas (' : 'Your cafe drinks (') + '<span id="count">0</span>)';
+  $('chartTitle').innerHTML = 'Value map <span style="font-weight:400;color:var(--muted);font-size:12px">— top-left = cheap &amp; loved</span>';
+  document.querySelector('#sortBy option[value=cost]').textContent = m==='can' ? 'Sort: cheapest per g' : 'Sort: cheapest drink';
+  if (!keepForm) resetForm(true);
+  buildPanels();
+  render();
+}
+$('mode-can').addEventListener('click', () => setMode('can'));
+$('mode-cafe').addEventListener('click', () => setMode('cafe'));
+
+// ---------- temp segment + strawberry rule ----------
+const tempBtns = [...document.querySelectorAll('#tempSeg button')];
+function setTemp(t) {
+  temp = t;
+  tempBtns.forEach(b => b.classList.toggle('on', b.dataset.temp === t));
+}
+tempBtns.forEach(b => b.addEventListener('click', () => { if (!b.disabled) setTemp(b.dataset.temp); }));
+function applyDrinkRule() {
+  const straw = $('drink').value === 'strawberry-matcha-latte';
+  tempBtns.find(b => b.dataset.temp==='hot').disabled = straw;
+  $('tempHint').style.display = straw ? '' : 'none';
+  if (straw) setTemp('iced');
+}
+$('drink').addEventListener('change', applyDrinkRule);
+
+// ---------- chips ----------
+document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => c.classList.toggle('on')));
+const getChips = () => [...document.querySelectorAll('.chip.on')].map(c => c.textContent);
+const setChipsSel = arr => document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', arr.includes(c.textContent)));
+
+// ---------- cost per gram ----------
+function updateCpg() {
+  const p = parseFloat($('price').value), g = parseFloat($('grams').value);
+  $('cpg').innerHTML = (p > 0 && g > 0) ? `$${(p/g).toFixed(2)}/g<small>auto-calculated</small>` : '—<small>auto-calculated</small>';
+}
+$('price').addEventListener('input', updateCpg);
+$('grams').addEventListener('input', updateCpg);
+
+// ---------- scoring ----------
+const aspectsOf = e => ASPECTS[e.kind];
+const personScore = (e, r) => e.ratings[r] ? aspectsOf(e).reduce((s,a)=>s+(e.ratings[r][a.key]??0),0) / aspectsOf(e).length : null;
+function combined(e) {
+  const s = RATERS.map(r => personScore(e, r)).filter(x => x !== null);
+  return s.length ? s.reduce((a,b)=>a+b,0)/s.length : null;
+}
+const cpgOf = e => e.kind==='can' && e.price > 0 && e.grams > 0 ? e.price/e.grams : null;
+const costOf = e => e.kind==='can' ? cpgOf(e) : (e.price > 0 ? e.price : null);   // cost basis for value
+function valueIdx(e) {
+  const s = combined(e), c = costOf(e);
+  return (s !== null && c) ? s/c : null;
+}
+const f1 = x => x === null ? '—' : (Math.round(x*10)/10).toFixed(1);
+const esc = s => (s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// ---------- form submit ----------
+$('form').addEventListener('submit', ev => { ev.preventDefault(); saveEntry(false); });
+$('saveLaterBtn').addEventListener('click', () => saveEntry(true));
+
+function saveEntry(detailsOnly) {
+  // validate per mode
+  if (mode === 'can') {
+    if (!$('brand').value.trim() || !$('name').value.trim() || !(parseFloat($('price').value) > 0) || !(parseFloat($('grams').value) > 0))
+      return alert('Please fill in brand, name, price and grams.');
+  } else {
+    if (!$('cafe').value.trim() || !(parseFloat($('drinkPrice').value) > 0))
+      return alert('Please fill in the cafe name and drink price.');
+  }
+  const ratings = {};
+  for (const r of RATERS) {
+    ratings[r] = (!detailsOnly && $('rated-'+r).checked)
+      ? Object.fromEntries(ASPECTS[mode].map(a => [a.key, +$(`sl-${r}-${a.key}`).value]))
+      : null;
+  }
+  const base = {
+    id: editingId || Date.now().toString(36),
+    kind: mode,
+    chips: getChips(),
+    freeNotes: $('freeNotes').value.trim(),
+    ratings,
+    date: editingId ? (entries.find(x=>x.id===editingId)?.date || new Date().toISOString()) : new Date().toISOString(),
+  };
+  const e = mode === 'can'
+    ? { ...base, brand:$('brand').value.trim(), name:$('name').value.trim(),
+        origin:$('origin').value.trim(), price:parseFloat($('price').value), grams:parseFloat($('grams').value) }
+    : { ...base, cafe:$('cafe').value.trim(), cafeLoc:$('cafeLoc').value.trim(), drink:$('drink').value,
+        temp: $('drink').value==='strawberry-matcha-latte' ? 'iced' : temp, price:parseFloat($('drinkPrice').value) };
+  if (editingId) entries = entries.map(x => x.id === editingId ? e : x);
+  else entries.push(e);
+  save(); resetForm(); render();
+}
+
+function resetForm(skipRender) {
+  $('form').reset();
+  editingId = null;
+  $('formTitle').textContent = mode==='can' ? 'Add a matcha' : 'Add a cafe drink';
+  $('saveBtn').textContent = 'Save';
+  $('saveLaterBtn').style.display = '';
+  $('cancelEdit').style.display = 'none';
+  setChipsSel([]);
+  setTemp('iced'); applyDrinkRule();
+  for (const r of RATERS) {
+    if ($('rated-'+r)) { $('rated-'+r).checked = true; $('sliders-'+r).classList.remove('disabled-block'); }
+    for (const a of ASPECTS[mode]) {
+      if ($(`sl-${r}-${a.key}`)) { $(`sl-${r}-${a.key}`).value = 5; $(`v-${r}-${a.key}`).textContent = 5; }
+    }
+  }
+  updateTabDots(); updateCpg();
+}
+$('cancelEdit').addEventListener('click', () => resetForm());
+
+function editEntry(id) {
+  const e = entries.find(x => x.id === id); if (!e) return;
+  if (e.kind !== mode) setMode(e.kind, true);
+  resetForm(true);
+  editingId = id;
+  if (e.kind === 'can') {
+    $('brand').value = e.brand; $('name').value = e.name;
+    $('origin').value = e.origin || ''; $('price').value = e.price; $('grams').value = e.grams;
+  } else {
+    $('cafe').value = e.cafe; $('cafeLoc').value = e.cafeLoc || '';
+    $('drink').value = e.drink; applyDrinkRule(); setTemp(e.temp || 'iced');
+    if (e.drink==='strawberry-matcha-latte') setTemp('iced');
+    $('drinkPrice').value = e.price;
+  }
+  $('freeNotes').value = e.freeNotes || '';
+  setChipsSel(e.chips || []);
+  for (const r of RATERS) {
+    const rt = e.ratings[r];
+    $('rated-'+r).checked = !!rt;
+    $('sliders-'+r).classList.toggle('disabled-block', !rt);
+    for (const a of ASPECTS[e.kind]) {
+      const v = rt ? (rt[a.key] ?? 5) : 5;
+      if ($(`sl-${r}-${a.key}`)) { $(`sl-${r}-${a.key}`).value = v; $(`v-${r}-${a.key}`).textContent = v; }
+    }
+  }
+  updateTabDots(); updateCpg();
+  $('formTitle').textContent = 'Edit: ' + titleOf(e);
+  $('saveBtn').textContent = 'Update';
+  $('saveLaterBtn').style.display = 'none';
+  $('cancelEdit').style.display = '';
+  $('formTitle').scrollIntoView?.({behavior:'smooth'});
+}
+
+function delEntry(id) {
+  const e = entries.find(x => x.id === id);
+  if (confirm(`Delete ${titleOf(e)}?`)) { entries = entries.filter(x => x.id !== id); save(); render(); }
+}
+const titleOf = e => e.kind==='can' ? `${e.brand} · ${e.name}` : `${e.cafe} · ${DRINKS[e.drink]}`;
+const save = () => localStorage.setItem(KEY, JSON.stringify(entries));
+
+// ---------- recommendations ----------
+function renderRecs() {
+  const el = $('recs');
+  const pool = entries.filter(e => e.kind === mode && combined(e) !== null);
+  if (!pool.length) {
+    el.innerHTML = `<div class="empty">${mode==='can' ? '🦭 Rate a matcha and your picks will pop up here!' : '🐰 Rate a cafe drink and your picks will pop up here!'}</div>`;
+    return;
+  }
+  const best = arr => arr.length ? arr.reduce((a,b) => b.v > a.v ? b : a) : null;
+  const picks = [];
+  const overall = best(pool.map(e => ({e, v:combined(e)})));
+  if (overall) picks.push({tag:'⭐ Best overall', e:overall.e, why:`Combined ${f1(overall.v)}/10`});
+  const val = best(pool.map(e => ({e, v:valueIdx(e)})).filter(x => x.v !== null));
+  if (val) picks.push({tag:'💰 Best value', e:val.e, why: val.e.kind==='can'
+      ? `${f1(combined(val.e))}/10 at $${cpgOf(val.e).toFixed(2)}/g`
+      : `${f1(combined(val.e))}/10 at $${val.e.price.toFixed(2)}`});
+  const cheap = pool.filter(e => costOf(e)).sort((a,b) => costOf(a)-costOf(b))[0];
+  if (cheap) picks.push({tag:'🪙 Cheapest', e:cheap, why: cheap.kind==='can'
+      ? `$${cpgOf(cheap).toFixed(2)}/g · scored ${f1(combined(cheap))}`
+      : `$${cheap.price.toFixed(2)} · scored ${f1(combined(cheap))}`});
+  for (const r of RATERS) {
+    const p = best(pool.filter(e => e.ratings[r]).map(e => ({e, v:personScore(e, r)})));
+    if (p) picks.push({tag:`${REMOJI[r]} ${RNAME[r]}'s pick`, e:p.e, why:`${RNAME[r]} scored it ${f1(p.v)}/10`});
+  }
+  if (mode === 'cafe') {
+    for (const [dk, dn] of Object.entries(DRINKS)) {
+      const p = best(pool.filter(e => e.drink === dk).map(e => ({e, v:combined(e)})));
+      if (p) picks.push({tag:(dk.startsWith('straw')?'🍓 Best ':'🥇 Best ')+dn.toLowerCase(), e:p.e, why:`${f1(p.v)}/10 at ${esc(p.e.cafe)}`});
+    }
+  } else if (pool.length > 1) {
+    const smooth = best(pool.map(e => {
+      const vals = RATERS.map(r => e.ratings[r]?.smooth).filter(x => x != null);
+      return {e, v: vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : -1};
+    }).filter(x => x.v >= 0));
+    if (smooth) picks.push({tag:'🧈 Smoothest', e:smooth.e, why:`Smoothness ${f1(smooth.v)}/10`});
+  }
+  el.innerHTML = picks.map(p =>
+    `<div class="rec"><div class="tag">${p.tag}</div><div class="name">${esc(titleOf(p.e))}</div><div class="why">${p.why}</div></div>`).join('');
+}
+
+// ---------- list ----------
+function renderList() {
+  const sort = $('sortBy').value;
+  const keyFn = {
+    score: e => combined(e) ?? -1, value: e => valueIdx(e) ?? -1,
+    cost: e => -(costOf(e) ?? 1e9),
+    renee: e => personScore(e,'renee') ?? -1, andre: e => personScore(e,'andre') ?? -1,
+    date: e => e.date,
+  }[sort];
+  const pool = entries.filter(e => e.kind === mode);
+  const sorted = [...pool].sort((a,b) => keyFn(a) < keyFn(b) ? 1 : -1);
+  $('count').textContent = pool.length;
+  const cans = entries.filter(e=>e.kind==='can').length, cafes = entries.length - cans;
+  $('subCount').textContent = `Renee & Andre's tasting log · ${cans} can${cans===1?'':'s'} · ${cafes} cafe drink${cafes===1?'':'s'}`;
+  $('list').innerHTML = sorted.length ? sorted.map(e => {
+    const pills = RATERS.map(r => {
+      const s = personScore(e, r);
+      return s === null ? `<span class="score-pill na">${REMOJI[r]} —</span>` : `<span class="score-pill">${REMOJI[r]} ${f1(s)}</span>`;
+    }).join('');
+    const bd = aspectsOf(e).map(a => {
+      const vals = RATERS.map(r => e.ratings[r]?.[a.key]).filter(x => x != null);
+      return `<span>${a.label}: <b>${vals.length ? f1(vals.reduce((x,y)=>x+y,0)/vals.length) : '—'}</b></span>`;
+    }).join('');
+    const notRated = combined(e) === null;
+    const title = e.kind==='can'
+      ? `${esc(e.brand)} · ${esc(e.name)}${e.origin ? `<span class="grade">${esc(e.origin)}</span>` : ''}${notRated ? '<span class="drink-badge" style="background:#f3ead6;color:var(--amber)">Not rated yet</span>' : ''}`
+      : `${esc(e.cafe)}<span class="drink-badge ${e.drink.startsWith('straw')?'straw':''}">${e.drink.startsWith('straw')?'🍓 ':''}${DRINKS[e.drink]} · ${e.temp}</span>${e.cafeLoc ? `<span class="grade">${esc(e.cafeLoc)}</span>` : ''}${notRated ? '<span class="drink-badge" style="background:#f3ead6;color:var(--amber)">Not rated yet</span>' : ''}`;
+    const meta = e.kind==='can'
+      ? `$${e.price.toFixed(2)} for ${e.grams}g → <b>$${cpgOf(e).toFixed(2)}/g</b>${valueIdx(e) !== null ? ' · value index '+f1(valueIdx(e)) : ''}`
+      : `$${e.price.toFixed(2)} per drink${valueIdx(e) !== null ? ' · value index '+f1(valueIdx(e)) : ''}`;
+    return `<div class="entry">
+      <div class="entry-top">
+        <div>
+          <div class="entry-title">${title}</div>
+          <div class="meta">${meta} · ${new Date(e.date).toLocaleDateString()}</div>
+        </div>
+        <div class="scores">${pills}<span class="score-pill big">${f1(combined(e))}</span></div>
+      </div>
+      <div class="breakdown">${bd}</div>
+      ${e.chips?.length ? '<div style="margin-top:8px">' + e.chips.map(ch => `<span class="chip-mini">${esc(ch)}</span>`).join('') + '</div>' : ''}
+      ${e.freeNotes ? `<div class="notes-free">${esc(e.freeNotes)}</div>` : ''}
+      <div class="entry-actions">
+        <button class="btn ${notRated ? '' : 'ghost'} small" onclick="editEntry('${e.id}')">${notRated ? 'Rate now' : 'Edit / add rating'}</button>
+        <button class="btn danger small" onclick="delEntry('${e.id}')">Delete</button>
+      </div>
+    </div>`;
+  }).join('') : `<div class="empty">${mode==='can' ? '🦭🍵 No cans logged yet, add your first matcha above!' : '🐰🧋 No cafe drinks logged yet, add one above!'}</div>`;
+}
+$('sortBy').addEventListener('change', renderList);
+
+// ---------- chart ----------
+function renderChart() {
+  const pts = entries.filter(e => e.kind === mode && combined(e) !== null && costOf(e))
+    .map(e => ({x: costOf(e), y: combined(e), label: titleOf(e)}));
+  const card = $('chartCard');
+  card.style.display = pts.length ? '' : 'none';
+  $('chartTitle').style.display = pts.length ? '' : 'none';
+  if (!pts.length) { if (chart) { chart.destroy(); chart = null; } return; }
+  if (chart) chart.destroy();
+  chart = new Chart($('chart'), {
+    type: 'scatter',
+    data: { datasets: [{ data: pts, backgroundColor: mode==='can' ? '#3d7a54' : '#c2557c', pointRadius: 6, pointHoverRadius: 8 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => `${ctx.raw.label}: ${f1(ctx.raw.y)}/10 at $${ctx.raw.x.toFixed(2)}${mode==='can'?'/g':''}` } }
+      },
+      scales: {
+        x: { title: { display: true, text: mode==='can' ? 'Cost per gram ($)' : 'Drink price ($)' }, beginAtZero: true },
+        y: { title: { display: true, text: 'Combined score' }, min: 0, max: 10 }
+      }
+    }
+  });
+}
+
+// ---------- export / import ----------
+$('exportBtn').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.href = 'data:application/json,' + encodeURIComponent(JSON.stringify(entries, null, 2));
+  a.download = 'matcha-journal.json'; a.click();
+});
+$('importBtn').addEventListener('click', () => $('importFile').click());
+$('importFile').addEventListener('change', ev => {
+  const file = ev.target.files[0]; if (!file) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const data = JSON.parse(rd.result);
+      if (Array.isArray(data)) { entries = data; save(); render(); }
+      else alert('Invalid file format.');
+    } catch(e) { alert('Could not read that file.'); }
+  };
+  rd.readAsText(file);
+});
+
+function render() { renderRecs(); renderList(); renderChart(); }
+buildPanels(); applyDrinkRule(); updateCpg(); render();
+</script>
+</body>
+</html>
